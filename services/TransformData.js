@@ -66,16 +66,18 @@ const ExtractTimestamp = async () => {
         date: capitalization(dateFormat.format(timestampFootball(1))),
         timestamp: timestampFootball(1),
       },
-      netherlands: {
-        league: data[2].events[0].strLeague,
-        homeBadge: data[2].events[0].strHomeTeamBadge,
-        awayBadge: data[2].events[0].strAwayTeamBadge,
-        homeTeam: data[2].events[0].strHomeTeam,
-        awayTeam: data[2].events[0].strAwayTeam,
-        time: timeFormat.format(timestampFootball(2)),
-        date: capitalization(dateFormat.format(timestampFootball(2))),
-        timestamp: timestampFootball(2),
-      },
+      netherlands: data[2]?.events?.[0]
+        ? {
+            league: data[2].events[0].strLeague,
+            homeBadge: data[2].events[0].strHomeTeamBadge,
+            awayBadge: data[2].events[0].strAwayTeamBadge,
+            homeTeam: data[2].events[0].strHomeTeam,
+            awayTeam: data[2].events[0].strAwayTeam,
+            time: timeFormat.format(timestampFootball(2)),
+            date: capitalization(dateFormat.format(timestampFootball(2))),
+            timestamp: timestampFootball(2),
+          }
+        : null,
       formula1: {
         grandPrix: data[3].MRData.RaceTable.Races[0].raceName,
         circuit: data[3].MRData.RaceTable.Races[0].Circuit.circuitName,

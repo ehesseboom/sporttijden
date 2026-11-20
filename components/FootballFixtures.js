@@ -63,7 +63,7 @@ const FootballFixtures = ({ data }) => {
     </View>
   );
 
-  const netherlandsCard = (
+  const netherlandsCard = data.netherlands ? (
     <View style={styles.card}>
       <View style={styles.cardLeague}>
         <Text style={[styles.text, styles.league]}>
@@ -95,29 +95,55 @@ const FootballFixtures = ({ data }) => {
         </View>
       </View>
     </View>
-  );
+  ) : null;
 
   // timestamps
   const timestampAjax = data.ajax.timestamp;
   const timestampBarcelona = data.barcelona.timestamp;
-  const timestampNetherlands = data.netherlands.timestamp;
+  const timestampNetherlands = data.netherlands?.timestamp;
 
   const fixtures = [
-    { card: ajaxCard, timestamp: timestampAjax },
-    { card: barcelonaCard, timestamp: timestampBarcelona },
-    { card: netherlandsCard, timestamp: timestampNetherlands },
-  ];
+    { id: "ajax", card: ajaxCard, timestamp: timestampAjax },
+    { id: "barcelona", card: barcelonaCard, timestamp: timestampBarcelona },
+    {
+      id: "netherlands",
+      card: netherlandsCard,
+      timestamp: timestampNetherlands,
+    },
+  ].filter((item) => item.card !== null);
 
   // Comparison timestamps
   const sorted = fixtures.sort((a, b) => a.timestamp - b.timestamp);
 
   return (
     <View style={styles.container}>
-      {sorted[0].card}
-      {sorted[1].card}
-      {sorted[2].card}
+      {sorted.map((item) => (
+        <View key={item.id}>{item.card}</View>
+      ))}
     </View>
   );
+
+  // // timestamps
+  // const timestampAjax = data.ajax.timestamp;
+  // const timestampBarcelona = data.barcelona.timestamp;
+  // const timestampNetherlands = data.netherlands?.timestamp;
+
+  // const fixtures = [
+  //   { card: ajaxCard, timestamp: timestampAjax },
+  //   { card: barcelonaCard, timestamp: timestampBarcelona },
+  //   { card: netherlandsCard, timestamp: timestampNetherlands },
+  // ];
+
+  // // Comparison timestamps
+  // const sorted = fixtures.sort((a, b) => a.timestamp - b.timestamp);
+
+  // return (
+  //   <View style={styles.container}>
+  //     {sorted[0].card}
+  //     {sorted[1].card}
+  //     {sorted[2].card}
+  //   </View>
+  // );
 };
 
 // Styling
