@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 3,
     // maxWidth: 80,
-    width: 75,
+    width: 80,
   },
   cardRight: {
     display: "flex",

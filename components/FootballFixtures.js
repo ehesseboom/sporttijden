@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     borderRightColor: "hsl(0, 0%, 30%)",
     paddingRight: 15,
     // minWidth: 75,
-    width: 75,
+    width: 80,
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
