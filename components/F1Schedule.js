@@ -1,6 +1,14 @@
 import { View, Text, StyleSheet } from "react-native";
 
 const F1Schedule = ({ data }) => {
+  if (!data.formula1) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.text}>Geen aankomende Formule 1 races</Text>
+      </View>
+    );
+  }
+
   const titleCard = (
     <View style={styles.title}>
       <Text style={[styles.text, styles.grandPrixName]}>

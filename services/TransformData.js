@@ -24,9 +24,69 @@ const ExtractTimestamp = async () => {
   try {
     const data = await FetchURLs();
 
-    // Football timestamp
-    function timestampFootball(dataIndex) {
-      return Date.parse(data[dataIndex].events[0].strTimestamp + "Z");
+    // Football timestamps are usually UTC without a timezone suffix.
+    function timestampFootball(event) {
+      const timestampValue =
+        typeof event?.strTimestamp === "string" && event.strTimestamp.trim()
+          ? event.strTimestamp.trim()
+          : typeof event?.dateEvent === "string" &&
+              typeof event?.strTime === "string"
+            ? `${event.dateEvent}T${event.strTime}`
+            : null;
+
+      if (!timestampValue) return null;
+
+      const normalizedTimestamp = /(?:z|[+-]\d{2}:?\d{2})$/i.test(
+        timestampValue,
+      )
+        ? timestampValue
+        : `${timestampValue}Z`;
+      const timestamp = Date.parse(normalizedTimestamp);
+      return Number.isFinite(timestamp) ? timestamp : null;
+    }
+
+    function transformFootball(response) {
+      const events = Array.isArray(response?.events) ? response.events : [];
+      const fixtures = events
+        .map((event) => {
+          if (!event || typeof event !== "object") return null;
+
+          const homeTeam =
+            typeof event.strHomeTeam === "string"
+              ? event.strHomeTeam.trim()
+              : "";
+          const awayTeam =
+            typeof event.strAwayTeam === "string"
+              ? event.strAwayTeam.trim()
+              : "";
+          const timestamp = timestampFootball(event);
+
+          if (!homeTeam || !awayTeam || timestamp === null) return null;
+
+          return {
+            league:
+              typeof event.strLeague === "string" && event.strLeague.trim()
+                ? event.strLeague.trim()
+                : "Voetbal",
+            homeBadge:
+              typeof event.strHomeTeamBadge === "string"
+                ? event.strHomeTeamBadge
+                : null,
+            awayBadge:
+              typeof event.strAwayTeamBadge === "string"
+                ? event.strAwayTeamBadge
+                : null,
+            homeTeam,
+            awayTeam,
+            time: timeFormat.format(timestamp),
+            date: capitalization(dateFormat.format(timestamp)),
+            timestamp,
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.timestamp - b.timestamp);
+
+      return fixtures[0] || null;
     }
 
     // Formula 1 timestamp (excluding race)
@@ -40,91 +100,67 @@ const ExtractTimestamp = async () => {
     }
 
     // Formula 1 timestamp race
-    const raceDate = data[3].MRData.RaceTable.Races[0].date;
-    const raceTime = data[3].MRData.RaceTable.Races[0].time;
-    const raceTimestamp = Date.parse(raceDate + "T" + raceTime);
+    const nextRace = data[3]?.MRData?.RaceTable?.Races?.[0];
+    const raceTimestamp = nextRace
+      ? Date.parse(nextRace.date + "T" + nextRace.time)
+      : null;
 
     // Displayed data
     const cleanData = {
-      ajax: {
-        league: data[0].events[0].strLeague,
-        homeBadge: data[0].events[0].strHomeTeamBadge,
-        awayBadge: data[0].events[0].strAwayTeamBadge,
-        homeTeam: data[0].events[0].strHomeTeam,
-        awayTeam: data[0].events[0].strAwayTeam,
-        time: timeFormat.format(timestampFootball(0)),
-        date: capitalization(dateFormat.format(timestampFootball(0))),
-        timestamp: timestampFootball(0),
-      },
-      barcelona: {
-        league: data[1].events[0].strLeague,
-        homeBadge: data[1].events[0].strHomeTeamBadge,
-        awayBadge: data[1].events[0].strAwayTeamBadge,
-        homeTeam: data[1].events[0].strHomeTeam,
-        awayTeam: data[1].events[0].strAwayTeam,
-        time: timeFormat.format(timestampFootball(1)),
-        date: capitalization(dateFormat.format(timestampFootball(1))),
-        timestamp: timestampFootball(1),
-      },
-      netherlands: data[2]?.events?.[0]
+      ajax: transformFootball(data?.[0]),
+      barcelona: transformFootball(data?.[1]),
+      netherlands: transformFootball(data?.[2]),
+      formula1: nextRace
         ? {
-            league: data[2].events[0].strLeague,
-            homeBadge: data[2].events[0].strHomeTeamBadge,
-            awayBadge: data[2].events[0].strAwayTeamBadge,
-            homeTeam: data[2].events[0].strHomeTeam,
-            awayTeam: data[2].events[0].strAwayTeam,
-            time: timeFormat.format(timestampFootball(2)),
-            date: capitalization(dateFormat.format(timestampFootball(2))),
-            timestamp: timestampFootball(2),
+            grandPrix: nextRace.raceName,
+            circuit: nextRace.Circuit.circuitName,
+            fp1: {
+              sessionName: "Free Practice 1",
+              date: capitalization(
+                dateFormat.format(timestampF1(3, "FirstPractice")),
+              ),
+              time: timeFormat.format(timestampF1(3, "FirstPractice")),
+            },
+            fp2: {
+              sessionName: "Free Practice 2",
+              date: capitalization(
+                dateFormat.format(timestampF1(3, "SecondPractice")),
+              ),
+              time: timeFormat.format(timestampF1(3, "SecondPractice")),
+            },
+            fp3: {
+              sessionName: "Free Practice 3",
+              date: capitalization(
+                dateFormat.format(timestampF1(3, "ThirdPractice")),
+              ),
+              time: timeFormat.format(timestampF1(3, "ThirdPractice")),
+            },
+            sprintQualy: {
+              sessionName: "Sprint Qualification",
+              date: capitalization(
+                dateFormat.format(timestampF1(3, "SprintQualifying")),
+              ),
+              time: timeFormat.format(timestampF1(3, "SprintQualifying")),
+            },
+            sprintRace: {
+              sessionName: "Sprint",
+              date: capitalization(dateFormat.format(timestampF1(3, "Sprint"))),
+              time: timeFormat.format(timestampF1(3, "Sprint")),
+            },
+            qualy: {
+              sessionName: "Qualification",
+              date: capitalization(
+                dateFormat.format(timestampF1(3, "Qualifying")),
+              ),
+              time: timeFormat.format(timestampF1(3, "Qualifying")),
+            },
+            race: {
+              sessionName: "Race",
+              date: capitalization(dateFormat.format(raceTimestamp)),
+              time: timeFormat.format(raceTimestamp),
+            },
           }
         : null,
-      formula1: {
-        grandPrix: data[3].MRData.RaceTable.Races[0].raceName,
-        circuit: data[3].MRData.RaceTable.Races[0].Circuit.circuitName,
-        fp1: {
-          sessionName: "Free Practice 1",
-          date: capitalization(
-            dateFormat.format(timestampF1(3, "FirstPractice")),
-          ),
-          time: timeFormat.format(timestampF1(3, "FirstPractice")),
-        },
-        fp2: {
-          sessionName: "Free Practice 2",
-          date: capitalization(
-            dateFormat.format(timestampF1(3, "SecondPractice")),
-          ),
-          time: timeFormat.format(timestampF1(3, "SecondPractice")),
-        },
-        fp3: {
-          sessionName: "Free Practice 3",
-          date: capitalization(
-            dateFormat.format(timestampF1(3, "ThirdPractice")),
-          ),
-          time: timeFormat.format(timestampF1(3, "ThirdPractice")),
-        },
-        sprintQualy: {
-          sessionName: "Sprint Qualification",
-          date: capitalization(
-            dateFormat.format(timestampF1(3, "SprintQualifying")),
-          ),
-          time: timeFormat.format(timestampF1(3, "SprintQualifying")),
-        },
-        sprintRace: {
-          sessionName: "Sprint",
-          date: capitalization(dateFormat.format(timestampF1(3, "Sprint"))),
-          time: timeFormat.format(timestampF1(3, "Sprint")),
-        },
-        qualy: {
-          sessionName: "Qualification",
-          date: capitalization(dateFormat.format(timestampF1(3, "Qualifying"))),
-          time: timeFormat.format(timestampF1(3, "Qualifying")),
-        },
-        race: {
-          sessionName: "Race",
-          date: capitalization(dateFormat.format(raceTimestamp)),
-          time: timeFormat.format(raceTimestamp),
-        },
-      },
     };
     // console.log("cleanData:", JSON.stringify(cleanData, null, 2));
     return cleanData;

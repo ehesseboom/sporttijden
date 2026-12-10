@@ -6,17 +6,22 @@ const FetchURLs = async () => {
     "https://api.jolpi.ca/ergast/f1/current/next.json", // F1
   ];
 
-  try {
-    const promises = urlsToFetch.map((url) => fetch(url));
-    const responses = await Promise.all(promises);
-    const data = await Promise.all(
-      responses.map((response) => response.json()),
-    );
+  return Promise.all(
+    urlsToFetch.map(async (url) => {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) {
+          console.error(`Request failed (${response.status}): ${url}`);
+          return null;
+        }
 
-    return data;
-  } catch (error) {
-    console.error(`Failed to fetch data: ${error}`);
-  }
+        return await response.json();
+      } catch (error) {
+        console.error(`Failed to fetch ${url}:`, error);
+        return null;
+      }
+    }),
+  );
 };
 
 export default FetchURLs;
